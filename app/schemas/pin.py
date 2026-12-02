@@ -82,3 +82,12 @@ class CommentOut(BaseModel):
     body: str
     created_at: datetime
     author: PinUser
+
+class PinSaveCreate(BaseModel):
+    board_id: Optional[int] = None  # None = save to profile
+
+
+class PinSaveOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    board_id: Optional[int] = None    

@@ -13,6 +13,8 @@ from app.schemas.pin import (
     PinOut,
     PinUpdate,
     PinUser,
+    PinSaveCreate, 
+    PinSaveOut
 )
 from app.services import pin_service
 
@@ -137,3 +139,38 @@ def add_comment(
     if not pin.allow_comments:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Comments are turned off for this pin")
     return pin_service.add_comment(db, pin_id, current_user.id, payload.body)
+
+@router.get("/{pin_id}/saves", response_model=list[PinSaveOut])
+def list_saves(
+    pin_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    get_visible_pin(db, pin_id, current_user)
+    return pin_service.get_saves(db, pin_id, current_user.id)
+
+
+@router.post("/{pin_id}/saves", response_model=PinSaveOut, status_code=status.HTTP_201_CREATED)
+def save_pin(
+    pin_id: int,
+    payload: PinSaveCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    get_visible_pin(db, pin_id, current_user)
+    if payload.board_id is not None:
+        board = db.get(Board, payload.board_id)
+        # You can only save to your own boards.
+        if not board or board.owner_id != current_user.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Board not found")
+    return pin_service.save_pin(db, pin_id, current_user.id, payload.board_id)
+
+
+@router.delete("/{pin_id}/saves", status_code=status.HTTP_204_NO_CONTENT)
+def unsave_pin(
+    pin_id: int,
+    board_id: int | None = None,  # omitted = the profile save
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    pin_service.unsave_pin(db, pin_id, current_user.id, board_id)    

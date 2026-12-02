@@ -84,3 +84,33 @@ def get_pins(db: Session, owner_id: int | None = None, status: str | None = None
 def get_pin(db: Session, pin_id: int) -> Pin | None:
     return db.query(Pin).filter(Pin.id == pin_id).first()
         
+from app.models.pin_save import PinSave
+
+
+def get_saves(db: Session, pin_id: int, user_id: int) -> list[PinSave]:
+    return db.query(PinSave).filter(PinSave.pin_id == pin_id, PinSave.user_id == user_id).all()
+
+
+def find_save(db: Session, pin_id: int, user_id: int, board_id: int | None) -> PinSave | None:
+    query = db.query(PinSave).filter(PinSave.pin_id == pin_id, PinSave.user_id == user_id)
+    # SQL needs "IS NULL" for the profile save; "= NULL" never matches.
+    query = query.filter(PinSave.board_id.is_(None) if board_id is None else PinSave.board_id == board_id)
+    return query.first()
+
+
+def save_pin(db: Session, pin_id: int, user_id: int, board_id: int | None) -> PinSave:
+    existing = find_save(db, pin_id, user_id, board_id)
+    if existing:
+        return existing  # saving twice is harmless
+    save = PinSave(pin_id=pin_id, user_id=user_id, board_id=board_id)
+    db.add(save)
+    db.commit()
+    db.refresh(save)
+    return save
+
+
+def unsave_pin(db: Session, pin_id: int, user_id: int, board_id: int | None) -> None:
+    save = find_save(db, pin_id, user_id, board_id)
+    if save:
+        db.delete(save)
+        db.commit()        

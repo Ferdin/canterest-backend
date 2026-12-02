@@ -33,3 +33,4 @@ class Pin(Base):
     owner = relationship("User", backref="pins")
     comments = relationship("Comment", cascade="all, delete-orphan")
     likes = relationship("PinLike", cascade="all, delete-orphan")
+    saves = relationship("PinSave", cascade="all, delete-orphan")

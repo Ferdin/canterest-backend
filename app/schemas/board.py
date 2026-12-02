@@ -14,6 +14,7 @@ class BoardUpdate(BaseModel):
 class BoardOut(BoardCreate):
     id: int
     owner_id: int
+    cover_image_url: Optional[str] = None
 
     class Config:
         from_attributes = True    
