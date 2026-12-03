@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.core.dependencies import get_current_user, get_current_user_optional
 from app.models.pin import Pin
+from app.models.board import Board
 from app.models.user import User
 from app.schemas.pin import (
     CommentCreate,
