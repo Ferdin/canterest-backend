@@ -42,37 +42,36 @@ def delete_board(db: Session, board_id: int, owner_id: int) -> bool:
     db.commit()
     return True
 
-def get_board_covers(db: Session, board_ids: list[int]) -> dict[int, str]:
-    """Maps each board id to the image of its most recently added published pin."""
+def get_board_covers(db: Session, board_ids: list[int], limit: int = 3) -> dict[int, list[str]]:
+    """Maps each board id to the images of its most recently added published pins, newest first."""
     if not board_ids:
         return {}
 
-    latest: dict[int, tuple[datetime, str]] = {}
+    entries: dict[int, list[tuple[datetime, str]]] = {}
 
-    def consider(board_id: int, added_at: datetime | None, url: str) -> None:
-        if added_at is None:
-            return
-        current = latest.get(board_id)
-        if current is None or added_at > current[0]:
-            latest[board_id] = (added_at, url)
-
-    # The user's own pins created on these boards.
     own_pins = (
         db.query(Pin.board_id, Pin.created_at, Pin.media_url)
         .filter(Pin.board_id.in_(board_ids), Pin.status == "published")
         .all()
     )
-    for board_id, added_at, url in own_pins:
-        consider(board_id, added_at, url)
-
-    # Pins saved to these boards, dated by when they were saved.
     saved_pins = (
         db.query(PinSave.board_id, PinSave.created_at, Pin.media_url)
         .join(Pin, Pin.id == PinSave.pin_id)
         .filter(PinSave.board_id.in_(board_ids), Pin.status == "published")
         .all()
     )
-    for board_id, added_at, url in saved_pins:
-        consider(board_id, added_at, url)
 
-    return {board_id: url for board_id, (_, url) in latest.items()}    
+    for board_id, added_at, url in [*own_pins, *saved_pins]:
+        if added_at is not None:
+            entries.setdefault(board_id, []).append((added_at, url))
+
+    covers: dict[int, list[str]] = {}
+    for board_id, items in entries.items():
+        urls: list[str] = []
+        for _, url in sorted(items, key=lambda item: item[0], reverse=True):
+            if url not in urls:  # a pin both created on and saved to a board counts once
+                urls.append(url)
+            if len(urls) == limit:
+                break
+        covers[board_id] = urls
+    return covers    

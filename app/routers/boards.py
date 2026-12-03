@@ -12,7 +12,12 @@ router = APIRouter(prefix="/boards", tags=["boards"])
 def with_covers(db: Session, boards: list) -> list[BoardOut]:
     covers = board_service.get_board_covers(db, [board.id for board in boards])
     return [
-        BoardOut.model_validate(board).model_copy(update={"cover_image_url": covers.get(board.id)})
+        BoardOut.model_validate(board).model_copy(
+            update={
+                "cover_images": covers.get(board.id, []),
+                "cover_image_url": (covers.get(board.id) or [None])[0],
+            }
+        )
         for board in boards
     ]
 

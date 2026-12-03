@@ -15,6 +15,7 @@ class BoardOut(BoardCreate):
     id: int
     owner_id: int
     cover_image_url: Optional[str] = None
+    cover_images: list[str] = []
 
     class Config:
         from_attributes = True    
